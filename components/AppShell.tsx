@@ -13,6 +13,7 @@ const salesNav = [
   { href: '/othoba', label: 'Othoba', icon: ShoppingBag },
   { href: '/qub-sales', label: 'Sales & Customer Intelligence', icon: BarChart3 },
   { href: '/qub-sales/contribution', label: 'Sales Contribution', icon: BarChart3 },
+  { href: '/qub-sales/deep-dive', label: 'Ushop Sales Deep Dive', icon: BarChart3 },
 ];
 const olaNav = [
   { href: '/central/priority-ola', label: 'Priority SKU OLA', icon: BarChart3 },
@@ -27,11 +28,10 @@ const olaNav = [
   { href: '/ola/shwapno', label: 'Shwapno', icon: Store },
   { href: '/ola/shajgoj', label: 'Shajgoj', icon: ShoppingBag },
   { href: '/ola/pandamart', label: 'Pandamart', icon: Store },
-  { href: '/ola/cartup', label: 'Cartup', icon: ShoppingBag },
+  { href: '/ola/cartup', label: 'Cartup', icon: Store },
   { href: '/ola/ushop', label: 'Ushop', icon: ShoppingBag },
   { href: '/ola/foodi', label: 'Foodi', icon: Utensils },
 ];
-
 
 const sosNav = [
   { href: '/sos/keywords', label: 'Keywords & Targets', icon: Search },
@@ -101,8 +101,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
               </div>
             )}
           </div>
-
-
 
           <div className={`nav-group ${salesOpen ? 'open' : ''} ${salesActive ? 'active' : ''}`}>
             <button type="button" className="nav-group-toggle" onClick={() => setSalesOpen((open) => !open)} aria-expanded={salesOpen}>
