@@ -38,21 +38,73 @@ async function queryOrders(date:string,day:string,customerType:string,pricingTyp
  if(lifecycle)q=q.eq('customer_lifecycle',lifecycle);
  return q.order('sale_date',{ascending:false}).order('order_id',{ascending:true}).range(start,start+size-1);
 }
-async function exportOrders(month:string,day:string,customerType:string,pricingType:string,lifecycle:string){
- const db=getSupabaseAdmin();const rows:Row[]=[];
- for(let offset=0;offset<120000;offset+=800){
-  let q=db.from('qub_sales_order_facts').select(allowedOrderCols.join(',')).eq('month',`${month}-01`);
-  if(day)q=q.eq('sale_date',day);
-  if(customerType)q=q.eq('customer_type',customerType);
-  if(pricingType)q=q.eq('pricing_type',pricingType);
-  if(lifecycle)q=q.eq('customer_lifecycle',lifecycle);
-  const {data,error}=await q.order('sale_date',{ascending:true}).order('order_id',{ascending:true}).range(offset,offset+799);
-  if(error)throw error;
-  for(const r of data||[])rows.push(r as Row);
-  if((data||[]).length<800)return rows;
- }
- throw new Error('Order export too large. Select a date to narrow it.');
+
+
+async function exportOrders(
+  month: string,
+  day: string,
+  customerType: string,
+  pricingType: string,
+  lifecycle: string
+) {
+  const db = getSupabaseAdmin();
+  const rows: Row[] = [];
+
+  for (let offset = 0; offset < 120000; offset += 800) {
+    let q = db
+      .from('qub_sales_order_facts')
+      .select(allowedOrderCols.join(','))
+      .eq('month', `${month}-01`);
+
+    if (day) q = q.eq('sale_date', day);
+    if (customerType) q = q.eq('customer_type', customerType);
+    if (pricingType) q = q.eq('pricing_type', pricingType);
+    if (lifecycle) q = q.eq('customer_lifecycle', lifecycle);
+
+    const { data, error } = await q
+      .order('sale_date', { ascending: true })
+      .order('order_id', { ascending: true })
+      .range(offset, offset + 799);
+
+    if (error) throw error;
+
+    const batch: unknown = data ?? [];
+
+    if (!Array.isArray(batch)) {
+      throw new Error('Unexpected Qub order data response');
+    }
+
+    for (const r of batch) {
+      if (r && typeof r === 'object' && !Array.isArray(r)) {
+        rows.push(r as Row);
+      }
+    }
+
+    if (batch.length < 800) return rows;
+  }
+
+  throw new Error(
+    'Order export too large. Select a date to narrow it.'
+  );
 }
+
+
+
+// async function exportOrders(month:string,day:string,customerType:string,pricingType:string,lifecycle:string){
+//  const db=getSupabaseAdmin();const rows:Row[]=[];
+//  for(let offset=0;offset<120000;offset+=800){
+//   let q=db.from('qub_sales_order_facts').select(allowedOrderCols.join(',')).eq('month',`${month}-01`);
+//   if(day)q=q.eq('sale_date',day);
+//   if(customerType)q=q.eq('customer_type',customerType);
+//   if(pricingType)q=q.eq('pricing_type',pricingType);
+//   if(lifecycle)q=q.eq('customer_lifecycle',lifecycle);
+//   const {data,error}=await q.order('sale_date',{ascending:true}).order('order_id',{ascending:true}).range(offset,offset+799);
+//   if(error)throw error;
+//   for(const r of data||[])rows.push(r as Row);
+//   if((data||[]).length<800)return rows;
+//  }
+//  throw new Error('Order export too large. Select a date to narrow it.');
+// }
 export async function GET(req:NextRequest){
  if(!qubPrivateDeploymentConfirmed())return err('Sales Intelligence requires access protection for this deployment. Enable your site access policy, then set QUB_PRIVATE_DEPLOYMENT_CONFIRMED=true on the server.',503);
  try {
