@@ -1,0 +1,35 @@
+.qub-page{max-width:1480px;margin:auto;padding:22px 12px 50px;color:#192b40}.qub-page *{box-sizing:border-box}.qub-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:15px;margin-bottom:18px}.qub-eyebrow{color:#155eef;font-size:11px;letter-spacing:.16em;font-weight:750}.qub-head h1{font-size:28px;margin:8px 0 5px;letter-spacing:-.035em}.qub-head p{font-size:13px;color:#6b7b8e;margin:0}.qub-head-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.qub-btn{display:inline-flex;gap:6px;align-items:center;justify-content:center;font:inherit;font-size:12px;white-space:nowrap;color:#20455a;background:white;border:1px solid #d9e3ee;border-radius:8px;padding:9px 12px;cursor:pointer}.qub-btn:disabled{cursor:not-allowed;opacity:.5}.qub-btn[aria-pressed=true]{color:white;background:#155eef;border-color:#155eef}.qub-filterbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:white;border:1px solid #e1e8ef;padding:15px;border-radius:12px;margin-bottom:16px}.qub-filterbar label{font-size:11px;font-weight:700;color:#587082;display:grid;gap:6px}.qub-filterbar select,.qub-filterbar input{height:36px;border-radius:7px;border:1px solid #d1dde7;padding:0 9px;min-width:150px;max-width:100%;background:#fff;color:#152739}.qub-search{display:flex;align-items:center;gap:7px;padding:0 5px;border:1px solid #d6e0e9;border-radius:7px}.qub-search input{border:none;outline:none;min-width:170px}.qub-search button{background:#155eef;color:white;border:0;padding:10px 15px;border-radius:6px;font:inherit;cursor:pointer}.qub-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.qub-kpis article{display:grid;gap:9px;background:white;border:1px solid #e0e7f0;border-radius:12px;padding:17px}.qub-kpis article svg{color:#155eef;width:19px;height:19px}.qub-kpis article span{font-size:11px;color:#66798b}.qub-kpis article strong{font-size:24px;font-weight:800;letter-spacing:-.04em}.qub-card{background:white;border:1px solid #e1e9f0;border-radius:12px;padding:18px;margin-bottom:15px}.qub-sectionhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.qub-sectionhead h2{font-size:17px;margin:0 0 6px}.qub-sectionhead p,.qub-note,.qub-disclaimer{font-size:12px;color:#67798a;margin:0;line-height:1.6}.qub-segments{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}.qub-segments div{display:grid;gap:9px;padding:12px;border:1px solid #e4ebf2;background:#f8fafc;border-radius:9px}.qub-segments span{font-size:11px;color:#64748b}.qub-segments strong{font-size:22px}.qub-note{display:flex;gap:7px;align-items:flex-start;margin-top:14px}.qub-table-scroll{overflow:auto;border:1px solid #e5ecf1;border-radius:8px;max-height:530px}.qub-table-scroll table{width:100%;border-collapse:collapse;font-size:12px;min-width:730px}.qub-table-scroll th{background:#eef4ff;color:#4e6976;text-align:left;white-space:nowrap;padding:10px 11px;position:sticky;top:0;z-index:1}.qub-table-scroll td{padding:10px 11px;border-top:1px solid #ebeff4;vertical-align:top}.qub-table-scroll tbody tr:hover{background:#f7faff}.qub-table-scroll td small{display:block;max-width:240px;overflow-wrap:anywhere;color:#728296}.qub-table-scroll td strong{font-weight:650}.qub-highlight{background:#eaf2ff!important}.qub-day{background:transparent;border:0;text-decoration:underline;color:#155eef;cursor:pointer;font:inherit}.qub-pagination{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:11px;font-size:12px;color:#64748b}.qub-empty{text-align:center;padding:40px!important;color:#8893a1}.qub-alert{background:#fff0f0;border:1px solid #f5b4b4;color:#9b2d33;padding:12px;border-radius:9px;margin-bottom:12px;font-size:13px}.qub-disclaimer{margin-top:20px}@media(max-width:960px){.qub-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.qub-segments{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.qub-page{padding:16px 8px}.qub-head h1{font-size:23px}.qub-kpis{gap:7px}.qub-kpis article{padding:13px}.qub-kpis article strong{font-size:19px}.qub-segments{grid-template-columns:1fr 1fr}.qub-filterbar{align-items:stretch}.qub-search{width:100%}}
+/* One-step Qub Excel import */
+.qub-import-card{margin:18px 0 22px;border:1px solid #d9e5f2;border-radius:15px;padding:19px 21px;background:linear-gradient(120deg,#f8fbff,#fff)}
+.qub-import-card h2{margin:0 0 7px;font-size:19px;color:#14213d}
+.qub-import-card p{margin:5px 0 14px;font-size:13px;color:#52667b;line-height:1.6}
+.qub-import-grid{display:grid;grid-template-columns:minmax(170px,1.7fr) minmax(170px,1fr) minmax(160px,1fr) auto;gap:10px;align-items:end}
+.qub-import-grid label{display:grid;gap:5px;font-size:12px;font-weight:650;color:#29425c}
+.qub-import-grid input,.qub-import-grid select{width:100%;min-height:39px;border:1px solid #d7e1ec;border-radius:8px;padding:8px;background:white;font:inherit}
+.qub-import-grid input[type=file]{padding:7px 8px;font-size:12px}
+.qub-import-note{font-size:12px!important;color:#64748b!important}
+.qub-import-message{margin-top:10px;padding:9px 12px;border-radius:8px;background:#eaf4ff;color:#174b7a;word-break:break-word}
+.qub-import-error{background:#fef2f2;color:#ae2929}
+.qub-import-jobs{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+.qub-import-jobs th,.qub-import-jobs td{padding:9px 7px;border-bottom:1px solid #e5edf5;text-align:left;vertical-align:top}
+.qub-import-jobs th{color:#536a7e;background:#f7f9fb}
+.qub-job-status{font-weight:750;text-transform:capitalize}
+.qub-job-status.completed{color:#047857}.qub-job-status.failed{color:#b91c1c}.qub-job-status.processing,.qub-job-status.queued{color:#b45309}
+@media(max-width:1100px){.qub-import-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.qub-import-grid{grid-template-columns:1fr}.qub-import-card{padding:14px}}
+
+/* Match UBL's existing blue/white dashboard language without changing global styles. */
+.qub-page{font-family:inherit}
+.qub-page .qub-head h1{color:var(--ink,#14213d)}
+.qub-page .qub-card,.qub-page .qub-kpis article,.qub-page .qub-filterbar{border-color:var(--line,#e5eaf2)}
+.qub-page .qub-btn:focus-visible,.qub-page input:focus-visible,.qub-page select:focus-visible{outline:2px solid var(--blue,#155eef);outline-offset:2px}
+.qub-page .qub-import-card{border-color:var(--line,#e5eaf2)}
+
+/* Simplified password-free Qub upload panel */
+.qub-import-advanced{border:1px solid #e4ebf2;border-radius:9px;padding:11px 13px;margin:10px 0 14px;font-size:12px;color:#587082}
+.qub-import-advanced summary{cursor:pointer;font-weight:650}
+.qub-import-advanced label{display:grid;gap:7px;margin-top:10px}
+.qub-import-advanced select{max-width:390px}
+.qub-import-advanced p{margin:8px 0 0;line-height:1.5}
+.qub-import-grid{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+@media(max-width:640px){.qub-import-grid{grid-template-columns:1fr}}

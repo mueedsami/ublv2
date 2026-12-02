@@ -1,0 +1,15 @@
+.growth-page .growth-filters{display:flex;align-items:end;gap:13px;flex-wrap:wrap;margin-bottom:18px}
+.growth-page .growth-filters select{min-width:160px}
+.growth-page .growth-plot{max-width:100%;background:linear-gradient(180deg,#fafdff,#fff);border:1px solid #edf2f8;border-radius:12px;padding:14px;margin:10px 0 23px}
+.growth-page .growth-plot svg{width:100%;height:235px;display:block;overflow:visible}
+.growth-page .qub-card{margin-bottom:20px}
+.growth-page .growth-na{color:#94a3b8}
+.growth-page .growth-up{color:#14805e;font-weight:750}
+.growth-page .growth-down{color:#bf3b44;font-weight:750}
+.growth-page .growth-row{cursor:pointer}
+.growth-page .growth-row:hover{background:#f2f6fe}
+.growth-page .growth-selected{background:#e9f0ff}
+.growth-page .growth-notes{font-size:13px;color:#50637a}
+.growth-page .growth-notes h3{font-size:15px;color:#1f4266;margin:0 0 10px}
+.growth-page .growth-loading{padding:35px}
+@media(max-width:750px){.growth-page .growth-plot svg{height:185px}.growth-page .growth-filters label{flex:1;min-width:145px}}

@@ -1,0 +1,28 @@
+/* Scoped contribution page; preserves the existing Qub/UBL design system. */
+.contribution-page .qub-head{margin-bottom:18px}.contribution-page .qub-alert,.contribution-success{display:flex;align-items:center;gap:8px}
+.contribution-success{padding:10px 14px;margin:0 0 16px;background:#f0fdf4;border:1px solid #bde9c8;border-radius:9px;color:#166534;font-size:13px}
+.contribution-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #dfebf4;margin-bottom:20px;padding-bottom:8px}
+.contribution-tab{border:1px solid #d8e4ee;border-radius:7px;background:#f8fafc;color:#44607a;padding:9px 16px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.contribution-tab.active{border-color:#155eef;background:#155eef;color:white}
+.contribution-layout{display:grid;grid-template-columns:minmax(250px,0.9fr) minmax(360px,1.2fr);gap:18px;align-items:start}
+.contribution-bars{max-height:530px;overflow:auto;display:grid;gap:11px;padding:3px}
+.contribution-bar{text-align:left;width:100%;background:white;border:1px solid transparent;border-radius:8px;padding:5px 7px;cursor:pointer;color:#243f58}
+.contribution-bar:hover,.contribution-bar.selected{background:#f1f6ff;border-color:#bbd1fa}
+.contribution-barhead{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding-bottom:6px}
+.contribution-barhead b{font-weight:660;max-width:55%;overflow-wrap:anywhere}.contribution-barhead strong{font-weight:650;text-align:right;color:#155eef}
+.contribution-track{height:9px;border-radius:6px;display:block;background:#eaf0f8;overflow:hidden}
+.contribution-track span{display:block;height:100%;background:#3175ed;border-radius:6px;min-width:0}
+.contribution-breakdown{max-height:535px}.contribution-breakdown tbody tr{cursor:pointer}
+.contribution-search{display:flex;align-items:center;gap:8px;max-width:410px;margin:0 0 13px;border:1px solid #d4e1ed;border-radius:8px;padding:4px 6px 4px 12px}
+.contribution-search input{min-width:0;flex:1;padding:7px;border:0;outline:0;font-size:13px}
+.contribution-search button,.contribution-primary{background:#155eef!important;color:#fff!important;border-color:#155eef!important}
+.contribution-search button{border:0;border-radius:6px;padding:9px 12px;cursor:pointer}
+.contribution-footnote{margin-top:12px!important}.contribution-mapping-actions{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+.contribution-file{position:relative;overflow:hidden;cursor:pointer}.contribution-file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.contribution-editor{background:#f8fbff;border:1px solid #d6e5f4;padding:16px;border-radius:10px;margin:16px 0}
+.contribution-editor h3{font-size:16px;margin:0 0 4px}.contribution-editor p{overflow-wrap:anywhere}
+.contribution-editorgrid{display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));gap:11px;margin:16px 0}
+.contribution-editorgrid label{font-size:12px;color:#41566d;font-weight:600;display:grid;gap:6px}
+.contribution-editorgrid input{min-width:0;width:100%;padding:9px 10px;border:1px solid #cad9e8;border-radius:8px;background:white}
+@media(max-width:1000px){.contribution-layout{grid-template-columns:1fr}.contribution-editorgrid{grid-template-columns:repeat(2,minmax(150px,1fr))}}
+@media(max-width:600px){.contribution-editorgrid{grid-template-columns:1fr}.contribution-barhead{font-size:11px}}

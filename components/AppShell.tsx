@@ -11,6 +11,8 @@ const salesNav = [
   { href: '/shajgoj', label: 'Shajgoj', icon: ShoppingBag },
   { href: '/foodi', label: 'Foodi', icon: Utensils },
   { href: '/othoba', label: 'Othoba', icon: ShoppingBag },
+  { href: '/qub-sales', label: 'Sales & Customer Intelligence', icon: BarChart3 },
+  { href: '/qub-sales/contribution', label: 'Sales Contribution', icon: BarChart3 },
 ];
 const olaNav = [
   { href: '/central/priority-ola', label: 'Priority SKU OLA', icon: BarChart3 },
@@ -109,7 +111,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <ChevronDown className="nav-chevron" size={16} strokeWidth={1.8} />
             </button>
             {salesOpen && <div className="nav-sublist">{salesNav.map(({href,label,icon:Icon}) => (
-              <Link key={href} href={href} className={`nav-subitem ${pathname.startsWith(href) ? 'active' : ''}`}><Icon size={15} strokeWidth={1.8}/><span>{label}</span></Link>
+              <Link key={href} href={href} className={`nav-subitem ${(href === '/qub-sales' ? pathname === href : pathname.startsWith(href)) ? 'active' : ''}`}><Icon size={15} strokeWidth={1.8}/><span>{label}</span></Link>
             ))}</div>}
           </div>
 
