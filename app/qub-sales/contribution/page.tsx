@@ -108,7 +108,7 @@ export default function SalesContribution(){
    <button className="qub-btn" disabled={!data?.totals} onClick={()=>paramsForExport('detail')}><Download size={15}/> Pivot-ready SKU CSV</button>
   </div>
   {data?.totals?<>
-   <div className="qub-kpis"><article><BarChart3/><span>Net merchandise sales</span><strong>{money(data.totals.netSales)}</strong></article>
+   <div className="qub-kpis"><article><BarChart3/><span>Actual Sale Amount</span><strong>{money(data.totals.netSales)}</strong></article>
     <article><BarChart3/><span>Units sold</span><strong>{units(data.totals.units)}</strong></article>
     <article><BarChart3/><span>Product keys</span><strong>{units(data.totals.products)}</strong></article>
     <article><BarChart3/><span>BU / Category / Brand mapped share</span><strong>{pct(data.coverage?.fullyMappedNetPct)}</strong></article></div>
@@ -121,7 +121,7 @@ export default function SalesContribution(){
        <span className="contribution-barhead"><b>{g.name}</b><strong>{pct(g.netSharePct)} · {money(g.netSales)}</strong></span>
        <span className="contribution-track"><span style={{width:`${Math.min(100,Math.max(0,g.netSharePct))}%`}}/></span></button>)}
       {!sortedGroups.length&&<p className="qub-note">No contribution data for this period.</p>}</div>
-     <div className="contribution-breakdown qub-table-scroll"><table><thead><tr><th>{names[dimension]}</th><th>Net sales</th><th>Sales share</th><th>Units</th><th>Unit share</th><th>Products</th></tr></thead><tbody>
+     <div className="contribution-breakdown qub-table-scroll"><table><thead><tr><th>{names[dimension]}</th><th>Actual sales</th><th>Sales share</th><th>Units</th><th>Unit share</th><th>Products</th></tr></thead><tbody>
        {sortedGroups.map(g=><tr key={g.name} onClick={()=>{setSegment(v=>v===g.name?'':g.name);setPage(1)}} className={segment===g.name?'qub-highlight':''}>
         <td><strong>{g.name}</strong></td><td>{money(g.netSales)}</td><td>{pct(g.netSharePct)}</td><td>{units(g.units)}</td><td>{pct(g.unitSharePct)}</td><td>{units(g.productKeys)}</td></tr>)}
       </tbody></table></div>
@@ -131,7 +131,7 @@ export default function SalesContribution(){
     <div className="qub-head-actions"><button className="qub-btn" onClick={()=>{setUnmapped(v=>!v);setSegment('');setPage(1)}} aria-pressed={unmapped}>{unmapped?'Show all':'Show mapping gaps'}</button>
      {segment&&<button className="qub-btn" onClick={()=>{setSegment('');setPage(1)}}><X size={14}/> Clear segment</button>}</div></div>
     <form className="contribution-search" onSubmit={e=>{e.preventDefault();setAppliedSearch(search);setPage(1)}}><Search size={15}/><input placeholder="Find product or SKU" value={search} onChange={e=>setSearch(e.target.value)}/><button type="submit">Search</button></form>
-    <div className="qub-table-scroll"><table><thead><tr><th>Product / retailer SKU</th><th>BU</th><th>Category</th><th>Brand</th><th>Units</th><th>Net sales</th><th>Mapping</th><th>Correction</th></tr></thead>
+    <div className="qub-table-scroll"><table><thead><tr><th>Product / retailer SKU</th><th>BU</th><th>Category</th><th>Brand</th><th>Units</th><th>Actual sales</th><th>Mapping</th><th>Correction</th></tr></thead>
      <tbody>{(data.detail||[]).map(r=><tr key={r.product_key}><td><strong>{r.product_name}</strong><small>{r.source_sku||r.product_key}</small></td>
       <td>{r.business_unit}</td><td>{r.category}</td><td>{r.brand}</td><td>{units(r.units)}</td><td>{money(r.net_sales)}</td>
       <td><small>{r.mapping_status} · {r.mapping_method}</small></td><td><button className="qub-btn" type="button" onClick={()=>edit(r)}>Map</button></td></tr>)}
@@ -155,6 +155,7 @@ export default function SalesContribution(){
       <button className="qub-btn" type="button" disabled={saving} onClick={()=>void save([{...emptyMap,product_key:editor.product_key}], 'clear')}>Clear manual mapping</button></div></div>}
    </section>
    <p className="qub-disclaimer">{data.methodology}</p>
-  </>:<section className="qub-card"><h2>{data?.notice||'Loading contribution report…'}</h2><p>After your sales Excel finishes importing, this module will analyze the same records automatically. Product mapping can then be reviewed here.</p></section>}
+  </>:<section className="qub-card"><h2>{data?.notice||'Loading contribution report…'}</h2><p>After the Profit workbook is published, this module will analyze the same records automatically. Product mapping can then be reviewed here.</p></section>}
  </div>;
 }
+// QUB_PROFIT_REPORTING_V1

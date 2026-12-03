@@ -1,6 +1,6 @@
 export type Metric = { sales: number; units: number; gross: number; discounts: number };
 export type Product = { key: string; name: string; sku: string; ublCode: string; bu: string; category: string; brand: string; status: string; method: string; months: Record<string, Metric> };
-export type Report = { products: Product[]; months: string[]; summaryOnlyMonths: string[] };
+export type Report = { products: Product[]; months: string[]; summaryOnlyMonths: string[]; periodEnds?: Record<string,string> };
 export type Level = 'bu' | 'category' | 'brand' | 'key';
 export type Scope = Partial<Record<Level, string>>;
 export const levels: Level[] = ['bu', 'category', 'brand', 'key'];
@@ -19,3 +19,4 @@ export function comparableMonths(available:Set<string>):string[]{return monthsFo
 export function sumMonths(series:Record<string,Metric>,months:string[]):Metric|null{return months.length?months.reduce((a,m)=>add(a,series[m]||zero()),zero()):null;}
 export function share(value:number|null,total:number|null):number|null{return value===null||total===null||total===0?null:value/total*100;}
 export function groupProducts(products:Product[],level:Level){const groups=new Map<string,Product[]>();for(const p of products){const key=p[level];const g=groups.get(key);if(g)g.push(p);else groups.set(key,[p]);}return [...groups].map(([id,items])=>({id,items,name:level==='key'?items[0].name:id,series:aggregate(items)}));}
+// QUB_PROFIT_REPORTING_V1

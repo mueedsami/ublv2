@@ -5,7 +5,7 @@
  */
 import {createHash,createHmac,randomUUID} from 'node:crypto';
 import {createReadStream,createWriteStream} from 'node:fs';
-import {mkdir,readFile,rm,writeFile} from 'node:fs/promises';
+import {access,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
@@ -217,7 +217,7 @@ async function stageReports(jobId:string,dir:string){
 
 async function fail(jobId:string,error:unknown){
  const db=getSupabaseAdmin();
- await db.from('qub_sales_import_jobs').update({status:'failed',progress:'Processing failed',error_message:safeError(error),finished_at:new Date().toISOString()}).eq('id',jobId);
+ await db.from('qub_sales_import_jobs').update({status:'failed',progress:'Processing failed',error_message:safeError(error),finished_at:new Date().toISOString()}).eq('id',jobId).eq('status','processing');
 }
 
 export async function processQubImport(jobId:string){
@@ -225,10 +225,13 @@ export async function processQubImport(jobId:string){
  const {data:claimed,error:claimError}=await db.rpc('qub_claim_import',{p_job_id:jobId});
  if(claimError)throw claimError;
  if(!claimed)return {started:false,reason:'Another import is already processing, or this job is not queued.'};
- const {data:job,error:jobError}=await db.from('qub_sales_import_jobs').select('id,storage_path,size_bytes,part_count,import_mode,status').eq('id',jobId).single();
+ const {data:job,error:jobError}=await db.from('qub_sales_import_jobs').select('id,storage_path,size_bytes,part_count,import_mode,status,original_filename,profit_confirmed').eq('id',jobId).single();
  if(jobError||!job)throw jobError||new Error('Import job missing');
  const temp=path.join(tmpdir(),`qub-auto-${jobId}`);
  try{
+  if(job.profit_confirmed!==true)throw new Error('This older upload was not confirmed as a cumulative Raw + Profit workbook. Start a new upload.');
+  const requiredScripts=['qub_parse.py','qub_merge_snapshot.py','qub_analyze.py','qub_customer_enrichment.py'];
+  for(const name of requiredScripts){try{await access(path.join(process.cwd(),'scripts','qub-sales',name));}catch{throw new Error('Missing existing Raw import engine: '+name+'. Restore scripts/qub-sales from the previous one-click importer package before deploying. No report data has changed.');}}
   await mkdir(temp,{recursive:true});
   const source=path.join(temp,'upload.xlsx');const outputs=path.join(temp,'out');
   await mkdir(outputs,{recursive:true});
@@ -237,7 +240,7 @@ export async function processQubImport(jobId:string){
   if(clearStageError)throw clearStageError;
   await reportProgress(jobId,'Reading your Excel file');
   const digest=await retrieveXlsx(job,source);
-  const {data:similar,error:similarError}=await db.from('qub_sales_import_jobs').select('id').eq('source_sha256',digest).eq('status','completed').neq('id',jobId).limit(1);
+  const {data:similar,error:similarError}=await db.from('qub_sales_import_jobs').select('id').eq('source_sha256',digest).eq('status','completed').not('profit_batch_id','is',null).neq('id',jobId).limit(1);
   if(similarError)throw similarError;
   if(similar?.length){
    await db.from('qub_sales_import_jobs').update({status:'duplicate',progress:'Already imported — no changes needed',source_sha256:digest,finished_at:new Date().toISOString()}).eq('id',jobId);
@@ -247,11 +250,20 @@ export async function processQubImport(jobId:string){
   await db.from('qub_sales_import_jobs').update({source_sha256:digest}).eq('id',jobId);
   const scripts=path.join(process.cwd(),'scripts','qub-sales');
   const pythonEnv:NodeJS.ProcessEnv={...process.env,QUB_SOURCE_XLSX:source,QUB_WORKDIR:outputs,QUB_CUSTOMER_HMAC_SECRET:hmacSecret()};
+  await reportProgress(jobId,'Validating Raw order sheets');
   await runPython(path.join(scripts,'qub_parse.py'),pythonEnv);
   const sourceValidation=JSON.parse(await readFile(path.join(outputs,'source_validation.json'),'utf8')) as Record<string,{orders:number;lines:number}>;
   const sourceOrders=Object.values(sourceValidation).reduce((sum,row)=>sum+(row.orders||0),0);
   const sourceLines=Object.values(sourceValidation).reduce((sum,row)=>sum+(row.lines||0),0);
   if(!sourceOrders||!sourceLines)throw new Error('No valid sales orders and product lines in the Excel file');
+  await reportProgress(jobId,'Validating and staging Profit sheet Actual Sale Amount');
+  const profitResultPath=path.join(temp,'profit-validation.json');
+  await runPython(path.join(process.cwd(),'scripts','stage_qub_profit.py'),pythonEnv,[
+   '--file',source,'--raw-db',path.join(outputs,'qub_complete.sqlite'),'--filename',String(job.original_filename||'Ushop.xlsx'),'--result',profitResultPath,'--sha256',digest
+  ]);
+  const profitResult=JSON.parse(await readFile(profitResultPath,'utf8')) as {batch_id:string;actual_total:string;line_count:number;months:unknown[]};
+  if(!/^[a-f0-9]{64}$/.test(profitResult.batch_id)||!profitResult.months?.length||!profitResult.line_count)throw new Error('Invalid staged Profit result');
+  await reportProgress(jobId,`Profit validated: ${profitResult.months.length} month(s), BDT ${profitResult.actual_total}`);
   const {error:sourceCountError}=await db.from('qub_sales_import_jobs').update({source_orders:sourceOrders,source_lines:sourceLines}).eq('id',jobId);
   if(sourceCountError)throw sourceCountError;
   const {data:current,error:stateError}=await db.from('qub_sales_import_state').select('snapshot_path').eq('singleton',true).maybeSingle();
@@ -288,15 +300,15 @@ export async function processQubImport(jobId:string){
   await reportProgress(jobId,'Preparing the updated reports');
   await stageReports(jobId,outputs);
   await reportProgress(jobId,'Publishing all reports together');
-  const {data:counts,error:finalError}=await db.rpc('qub_publish_import',{
-   p_job_id:jobId,p_snapshot_path:snapshotPath
+  const {data:counts,error:finalError}=await db.rpc('qub_publish_combined_import',{
+   p_job_id:jobId,p_snapshot_path:snapshotPath,p_profit_batch:profitResult.batch_id
   });
   if(finalError)throw new Error(`Could not publish reports: ${safeError(finalError)}`);
   // Remove incoming parts AFTER the snapshot and reports are committed.
   const objects=Array.from({length:job.part_count},(_,i)=>`${job.storage_path}/part-${String(i).padStart(3,'0')}.bin`);
-  const {error:removeError}=await db.storage.from(QUB_BUCKET).remove(objects);
-  if(removeError)console.warn('Qub source file cleanup deferred');
+  try{const {error:removeError}=await db.storage.from(QUB_BUCKET).remove(objects);if(removeError)console.warn('Qub source file cleanup deferred');}catch{console.warn('Qub source file cleanup deferred');}
   return {started:true,status:'completed',counts};
  }catch(e){await fail(jobId,e);throw e;}
  finally{await rm(temp,{recursive:true,force:true}).catch(()=>{});}
 }
+// QUB_COMBINED_UPLOADER_V1

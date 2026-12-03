@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {FileUp,RefreshCw} from 'lucide-react';
 
 type Job={
- id:string;original_filename:string;size_bytes:number;import_mode:'incremental'|'full';status:string;
+ id:string;original_filename:string;size_bytes:number;import_mode:'incremental'|'full';status:string;profit_batch_id?:string|null;profit_confirmed?:boolean;
  progress:string;source_orders:number|null;archive_orders:number|null;archive_lines:number|null;
  error_message:string|null;created_at:string;started_at:string|null;finished_at:string|null;
 };
@@ -28,6 +28,7 @@ async function uploadFile(file:File,session:{partBytes:number;uploads:{index:num
 
 export default function QubExcelImporter(){
  const [file,setFile]=useState<File|null>(null);
+ const [confirmed,setConfirmed]=useState(false);
  const [mode,setMode]=useState<'incremental'|'full'>('incremental');
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [jobs,setJobs]=useState<Job[]>([]),[initialized,setInitialized]=useState<boolean|null>(null);
@@ -43,7 +44,7 @@ export default function QubExcelImporter(){
    if(r.status===409){autoStarted.current.delete(id);return;}
    if(!r.ok)throw new Error(data.error||'Could not process Excel');
    if(data.status==='completed'||data.status==='duplicate'){
-     setMessage(data.status==='duplicate'?'This Excel was already imported; no changes needed.':'Import complete. Reports are updated.');
+     setMessage(data.status==='duplicate'?'This Excel was already imported; no changes needed.':'Import complete. Actual sales and customer reports are updated.');
      window.dispatchEvent(new Event('qub-import-complete'));
    }
   }catch(e){setError(e instanceof Error?e.message:'Unable to process the file');}
@@ -79,13 +80,13 @@ export default function QubExcelImporter(){
  },[initialized]);
  const active=jobs.find(j=>j.status==='queued'||j.status==='processing');
  async function submit(){
-  if(!file||busy||active)return;
+  if(!file||!confirmed||busy||active)return;
   setError('');setMessage('Preparing the Excel upload…');setBusy(true);
   try{
    if(!/\.xlsx$/i.test(file.name))throw new Error('Choose a Shopify sales Excel file (.xlsx).');
    if(file.size>150*1024*1024)throw new Error('The Excel file exceeds 150 MB');
    const r=await fetch('/api/qub-sales/import',{method:'POST',headers:{'Content-Type':'application/json'},
-       body:JSON.stringify({action:'start',filename:file.name,bytes:file.size,mode})});
+       body:JSON.stringify({action:'start',filename:file.name,bytes:file.size,mode,confirmCumulative:confirmed})});
    const started=await r.json();if(!r.ok)throw new Error(started.error||'Cannot start upload');
    setMessage(`Uploading ${size(file.size)}…`);
    await uploadFile(file,started,percent=>setMessage(`Uploading Excel: ${percent}%`));
@@ -93,7 +94,7 @@ export default function QubExcelImporter(){
       body:JSON.stringify({action:'complete',id:started.id})});
    const enqueued=await completed.json();
    if(!completed.ok)throw new Error(enqueued.error||'Upload was not completed');
-   setFile(null);
+   setFile(null);setConfirmed(false);
    const input=document.getElementById('qub-excel-file') as HTMLInputElement|null;if(input)input.value='';
    setMessage('Excel received. Processing automatically…');
    void trigger(started.id);
@@ -102,15 +103,17 @@ export default function QubExcelImporter(){
   finally{setBusy(false);}
  }
  return <section className="qub-import-card" aria-labelledby="qub-import-title">
-  <div className="qub-sectionhead"><div><h2 id="qub-import-title">Import sales Excel</h2><p>Upload the same Excel export as usual. The system handles matching orders and updating reports.</p></div><button type="button" className="qub-btn" onClick={()=>void refresh()}><RefreshCw size={15}/> Refresh status</button></div>
+  <div className="qub-sectionhead"><div><h2 id="qub-import-title">Upload Ushop Sales Workbook</h2><p>One Excel containing Raw YYYY and Profit YYYY (or Profit YY) sheets. Actual Sale Amount and customer intelligence publish together after validation.</p></div><button type="button" className="qub-btn" onClick={()=>void refresh()}><RefreshCw size={15}/> Refresh status</button></div>
   <div className="qub-import-grid">
-   <label>Sales Excel file<input id="qub-excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>setFile(e.target.files?.[0]||null)} disabled={busy||!!active}/></label>
-   <button type="button" className="qub-btn" onClick={()=>void submit()} disabled={!file||busy||!!active||initialized===null} style={{minHeight:39}}><FileUp size={16}/>{busy?'Uploading…':active?'Processing…':'Upload & Process'}</button>
+   <label>Sales Excel file<input id="qub-excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>{setFile(e.target.files?.[0]||null);setConfirmed(false);}} disabled={busy||!!active}/></label>
+   <button type="button" className="qub-btn" onClick={()=>void submit()} disabled={!file||!confirmed||busy||!!active||initialized===null} style={{minHeight:39}}><FileUp size={16}/>{busy?'Uploading…':active?'Processing…':'Upload & Process'}</button>
   </div>
-  {initialized===false&&<p className="qub-import-note"><strong>First upload:</strong> use the historical Excel (all years) to establish customer history. Future uploads can be only the new month or updated dates.</p>}
-  {initialized===true&&<details className="qub-import-advanced"><summary>Advanced upload options</summary><label>Upload mode<select value={mode} onChange={e=>setMode(e.target.value as 'full'|'incremental')} disabled={busy||!!active}><option value="incremental">New or updated orders (recommended)</option><option value="full">Entire historical workbook (replace history)</option></select></label></details>}
+  <label className="qub-import-note" style={{display:'flex',gap:8,alignItems:'flex-start'}}><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy||!!active}/><span>I confirm both Raw and Profit sheets contain the complete month-to-date data for every included month. This is not a new-days-only export.</span></label>
+  {initialized===false&&<p className="qub-import-note"><strong>First upload:</strong> use the historical Raw and Profit Excel (all years) to establish customer history. Later uploads can contain full cumulative data for just the new or updated month(s).</p>}
+  {initialized===true&&<details className="qub-import-advanced"><summary>Advanced upload options</summary><label>Upload mode<select value={mode} onChange={e=>setMode(e.target.value as 'full'|'incremental')} disabled={busy||!!active}><option value="incremental">Merge new or overlapping orders (recommended)</option></select></label></details>}
   {message&&<div className="qub-import-message" role="status">{message}</div>}
   {error&&<div className="qub-import-message qub-import-error" role="alert">{error}</div>}
-  {!!jobs.length&&<div className="qub-table-scroll"><table className="qub-import-jobs"><thead><tr><th>Uploaded</th><th>File</th><th>Status</th><th>Progress</th></tr></thead><tbody>{jobs.map(j=><tr key={j.id}><td>{new Date(j.created_at).toLocaleString('en-BD',{timeZone:'Asia/Dhaka',dateStyle:'short',timeStyle:'short'})}</td><td>{j.original_filename}<small>{size(j.size_bytes)}</small></td><td><span className={`qub-job-status ${j.status}`}>{j.status}</span></td><td>{j.error_message||j.progress} {j.status==='failed'&&<button type="button" className="qub-btn" onClick={()=>{autoStarted.current.delete(j.id);void trigger(j.id)}}>Retry</button>}</td></tr>)}</tbody></table></div>}
+  {!!jobs.length&&<div className="qub-table-scroll"><table className="qub-import-jobs"><thead><tr><th>Uploaded</th><th>File</th><th>Status</th><th>Progress</th></tr></thead><tbody>{jobs.map(j=><tr key={j.id}><td>{new Date(j.created_at).toLocaleString('en-BD',{timeZone:'Asia/Dhaka',dateStyle:'short',timeStyle:'short'})}</td><td>{j.original_filename}<small>{size(j.size_bytes)}</small></td><td><span className={`qub-job-status ${j.status}`}>{j.status}</span>{j.status==='completed'&&<small>{j.profit_batch_id?'Raw + Profit':'Previous Raw-only import'}</small>}</td><td>{j.error_message||j.progress} {j.status==='failed'&&j.profit_confirmed&&<button type="button" className="qub-btn" onClick={()=>{autoStarted.current.delete(j.id);void trigger(j.id)}}>Retry</button>}</td></tr>)}</tbody></table></div>}
  </section>;
 }
+// QUB_COMBINED_UPLOADER_V1

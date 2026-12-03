@@ -123,7 +123,7 @@ export async function GET(req:NextRequest){
   if(promo&&!['Couponed','Discounted','No recorded discount'].includes(promo))return err('Unknown promotion type',400);
   if(life&&!['New','Returning','Identity unresolved'].includes(life))return err('Unknown customer lifecycle',400);
   const db=getSupabaseAdmin();
-  const {data:months,error:monthError}=await db.from('qub_sales_monthly').select('*').order('month',{ascending:false}).limit(48);
+  const {data:months,error:monthError}=await db.from('v_qub_actual_monthly').select('*').order('month',{ascending:false}).limit(48);
   if(monthError)throw monthError;
   const month=monthParam||(months?.[0]?.month?String(months[0].month).slice(0,7):'');
   if(monthParam&&(!months||!months.some(m=>String(m.month).slice(0,7)===month)))return err(`No imported data for ${month}`,404);
@@ -143,7 +143,7 @@ export async function GET(req:NextRequest){
   if(mode==='csv'){
    if(!month)return err('No imported month',404);
    if(scope==='day'&&(!day||!day.startsWith(month)))return err('Choose a valid date within the selected month',400);
-   const table=scope==='day'?'qub_sales_daily_sku':'qub_sales_monthly_sku';
+   const table=scope==='day'?'v_qub_actual_daily_sku':'v_qub_actual_monthly_sku';
    const column=scope==='day'?'sale_date':'month';
    const rows=await allRows(table,column,scope==='day'?day:monthDate,search);
    const headings=scope==='day'?allowedSkuCols:allowedSkuCols.filter(h=>h!=='sale_date');
@@ -152,9 +152,9 @@ export async function GET(req:NextRequest){
   }
   if(mode!=='json')return err('Unsupported output format',400);
   const [dailyResult, skuResult,dayResult,orderResult]=await Promise.all([
-   month?db.from('qub_sales_daily').select('*').gte('sale_date',`${month}-01`).lt('sale_date',new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),1)).toISOString().slice(0,10)).order('sale_date',{ascending:true}):Promise.resolve({data:[],error:null}),
-   month?(()=>{let q=db.from('qub_sales_monthly_sku').select('*',{count:'exact'}).eq('month',monthDate).order('units',{ascending:false});if(search)q=q.ilike('product_name',`%${search}%`);return q.range((page-1)*50,page*50-1)})():Promise.resolve({data:[],error:null,count:0}),
-   day&&day.startsWith(month)?(()=>{let q=db.from('qub_sales_daily_sku').select('*',{count:'exact'}).eq('sale_date',day).order('units',{ascending:false});if(search)q=q.ilike('product_name',`%${search}%`);return q.range((page-1)*50,page*50-1)})():Promise.resolve({data:[],error:null,count:0}),
+   month?db.from('v_qub_actual_daily').select('*').gte('sale_date',`${month}-01`).lt('sale_date',new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),1)).toISOString().slice(0,10)).order('sale_date',{ascending:true}):Promise.resolve({data:[],error:null}),
+   month?(()=>{let q=db.from('v_qub_actual_monthly_sku').select('*',{count:'exact'}).eq('month',monthDate).order('units',{ascending:false});if(search)q=q.ilike('product_name',`%${search}%`);return q.range((page-1)*50,page*50-1)})():Promise.resolve({data:[],error:null,count:0}),
+   day&&day.startsWith(month)?(()=>{let q=db.from('v_qub_actual_daily_sku').select('*',{count:'exact'}).eq('sale_date',day).order('units',{ascending:false});if(search)q=q.ilike('product_name',`%${search}%`);return q.range((page-1)*50,page*50-1)})():Promise.resolve({data:[],error:null,count:0}),
    month?queryOrders(month,day&&day.startsWith(month)?day:'',type,promo,life,(orderPage-1)*50,50):Promise.resolve({data:[],error:null,count:0}),
   ]);
   if(dailyResult.error)throw dailyResult.error;
@@ -164,10 +164,11 @@ export async function GET(req:NextRequest){
   return NextResponse.json({months:(months??[]).map(x=>String(x.month).slice(0,7)),month,day,
    selected:selectedMonth,daily:dailyResult.data||[],sku:skuResult.data||[],skuTotal:skuResult.count||0,
    daySku:dayResult.data||[],daySkuTotal:dayResult.count||0,orderFacts:orderResult.data||[],orderTotal:orderResult.count||0,orderPage,page,pageSize:50,
-   methodology:'Qualifying orders = paid or fulfilled and not cancelled, voided, or refunded. New vs returning is based on first qualifying order in imported history; unresolved identities are separate. Customer type comes from explicit upload labels or tags; Regular is otherwise inferred and company-only records require review. No recorded discount means no discount detected in source fields, not proof of full MRP. Product-name proxies are NOT confirmed SKU identifiers.'},
+   methodology:'Sales and units use Profit sheets: Actual Sale Amount and Lineitem quantity grouped by Created at. No second quantity multiplication or discount deduction. Raw qualified-order and customer metrics are a separate population, not an allocation of Profit sales. Product-name proxies are not confirmed SKUs. Qualifying orders are paid or fulfilled and not cancelled, voided, or refunded. Customer lifecycle, type and promotion classifications still come from Raw sheets. Order-level sales values in the order table remain qualified-order values.'},
    {headers:{'Cache-Control':'private, no-store, max-age=0'}});
  }catch(e){
   console.error('Qub Sales report error:',e);
   return err(e instanceof Error?e.message:'Unable to read Qub Sales data',503);
  }
 }
+// QUB_PROFIT_REPORTING_V1

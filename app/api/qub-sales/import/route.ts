@@ -18,7 +18,7 @@ export async function GET(req:NextRequest){
     const sb=getSupabaseAdmin();
     const [{data:jobs,error:jobError},{data:state,error:stateError}]=await Promise.all([
       sb.from('qub_sales_import_jobs')
-        .select('id,original_filename,size_bytes,part_count,import_mode,status,progress,source_orders,source_lines,archive_orders,archive_lines,error_message,created_at,started_at,finished_at')
+        .select('id,original_filename,size_bytes,part_count,import_mode,status,progress,source_orders,source_lines,archive_orders,archive_lines,error_message,created_at,started_at,finished_at,profit_confirmed,profit_batch_id')
         .order('created_at',{ascending:false}).limit(15),
       sb.from('qub_sales_import_state').select('singleton,updated_at').limit(1),
     ]);
@@ -38,15 +38,17 @@ export async function POST(req:NextRequest){
       const name=String(body.filename||'').trim().slice(0,255);
       const bytes=Number(body.bytes);
       const mode=String(body.mode);
+      if(body.confirmCumulative!==true)return json({error:'Confirm that the workbook includes Raw and Profit sheets and complete cumulative data for each included month.'},400);
       if(!/\.xlsx$/i.test(name)||name.includes('/')||name.includes('\\'))return json({error:'Choose a Shopify/Qub .xlsx export file.'},400);
       if(!Number.isSafeInteger(bytes)||bytes<100||bytes>MAX)return json({error:'Excel file must be between 100 bytes and 150 MB.'},400);
       if(mode!=='incremental'&&mode!=='full')return json({error:'Choose incremental or full-history replacement.'},400);
       const {data:state,error:stateError}=await sb.from('qub_sales_import_state').select('singleton').limit(1);
       if(stateError)throw stateError;
+      if(mode==='full'&&state?.length)return json({error:'Existing history is initialized. Use incremental merge so historical orders are preserved.'},409);
       if(mode==='incremental'&&!state?.length)return json({error:'First upload must be Entire history to establish customer retention. Later uploads can contain any new or overlapping dates.'},409);
       const id=randomUUID();
       const parts=Math.ceil(bytes/PART_BYTES);
-      const {error:insertError}=await sb.from('qub_sales_import_jobs').insert({id,original_filename:name,storage_path:`incoming/${id}`,size_bytes:bytes,part_count:parts,import_mode:mode});
+      const {error:insertError}=await sb.from('qub_sales_import_jobs').insert({id,original_filename:name,storage_path:`incoming/${id}`,size_bytes:bytes,part_count:parts,import_mode:mode,profit_confirmed:true});
       if(insertError)throw insertError;
       try{
         const signed=await Promise.all(Array.from({length:parts},(_,i)=>
@@ -87,3 +89,4 @@ export async function POST(req:NextRequest){
     return json({error:'Unsupported import action.'},400);
   }catch(e){return json({error:e instanceof Error?e.message:'Unable to queue Excel import'},500);}
 }
+// QUB_COMBINED_UPLOADER_V1

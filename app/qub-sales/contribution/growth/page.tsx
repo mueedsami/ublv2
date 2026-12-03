@@ -9,7 +9,7 @@ type Dimension='business_unit'|'category'|'brand';
 type Row={month:string;segment:string;netSales:number;grossSales:number;discounts:number;units:number;products:number;contributionPct:number;unitContributionPct:number;
  momSalesPct:number|null;yoySalesPct:number|null;momUnitsPct:number|null;yoyUnitsPct:number|null;priorMonthSales:number|null;priorYearSales:number|null;monthNetSales:number;monthUnits:number};
 type Cover={month:string;netSales:number;units:number;businessUnitMappedSalesPct:number;categoryMappedSalesPct:number;brandMappedSalesPct:number};
-type Response={year:string;years:string[];dimension:Dimension;segments:string[];rows:Row[];overall:Row[];coverage:Cover[];mappingCounts:Record<string,number>;methodology:string;};
+type Response={year:string;years:string[];dimension:Dimension;segments:string[];rows:Row[];overall:Row[];coverage:Cover[];mappingCounts:Record<string,number>;methodology:string;periodEnds?:Record<string,string>;};
 const names:Record<Dimension,string>={business_unit:'Business Unit',category:'Category',brand:'Brand'};
 const currency=(v:number)=>'৳'+Number(v||0).toLocaleString('en-BD',{maximumFractionDigits:0});
 const whole=(v:number)=>Number(v||0).toLocaleString('en-BD',{maximumFractionDigits:0});
@@ -21,7 +21,7 @@ function Plot({data}:{data:Row[]}){
  const values=sorted.map(r=>r.netSales),max=Math.max(1,...values);
  const w=800,h=240,left=16,right=24,top=22,bottom=38;
  const pts=values.map((v,i)=>{const x=left+i*(w-left-right)/Math.max(1,values.length-1),y=top+(h-top-bottom)*(1-v/max);return `${x.toFixed(1)},${y.toFixed(1)}`;}).join(' ');
- return <div className="growth-plot" role="img" aria-label="Monthly net merchandise sales trend">
+ return <div className="growth-plot" role="img" aria-label="Monthly actual sales trend">
   <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
    {[0,.25,.5,.75,1].map(i=><line key={i} x1={left} x2={w-right} y1={top+i*(h-top-bottom)} y2={top+i*(h-top-bottom)} stroke="#E5EDF5" strokeWidth="1"/>) }
    {values.length>1&&<polyline fill="none" stroke="#2062D4" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={pts}/>}
@@ -67,13 +67,13 @@ export default function SalesGrowthPage(){
   {error&&<div className="qub-alert" role="alert">{error}</div>}
   {loading&&!data&&<div className="qub-card growth-loading">Loading monthly contribution and growth records…</div>}
   {data&&<>
-   <div className="qub-kpis"><article><BarChart3/><span>{year} net merchandise sales</span><strong>{currency(totalSales)}</strong></article>
+   <div className="qub-kpis"><article><BarChart3/><span>{year} actual sales</span><strong>{currency(totalSales)}</strong></article>
     <article><TrendingUp/><span>{year} units sold</span><strong>{whole(totalUnits)}</strong></article>
     <article><BarChart3/><span>Mapped {names[dimension].toLowerCase()} sales share</span><strong>{percent(weightedMapped)}</strong></article>
     <article><Info/><span>Historical months available</span><strong>{data.overall.length}</strong></article></div>
-   <section className="qub-card"><div className="qub-sectionhead"><div><h2>{segment||'Overall'} monthly sales · {year}</h2><p>Product-line net merchandise sales in BDT. Select a BU/category/brand to compare its trend.</p></div></div>
+   <section className="qub-card"><div className="qub-sectionhead"><div><h2>{segment||'Overall'} monthly sales · {year}</h2><p>Product-line actual sales in BDT. Select a BU/category/brand to compare its trend.</p></div></div>
     <Plot data={scope}/>
-    <div className="qub-table-scroll"><table><thead><tr><th>Month</th><th>Net sales</th><th>Units</th><th>Share</th><th>MoM sales</th><th>YoY sales</th><th>MoM units</th><th>YoY units</th></tr></thead>
+    <div className="qub-table-scroll"><table><thead><tr><th>Month</th><th>Actual sales</th><th>Units</th><th>Share</th><th>MoM sales</th><th>YoY sales</th><th>MoM units</th><th>YoY units</th></tr></thead>
      <tbody>{scope.map(r=><tr key={r.month}><td><strong>{r.month}</strong></td><td>{currency(r.netSales)}</td><td>{whole(r.units)}</td><td>{segment?percent(r.contributionPct):'100%'}</td>
       <td><Rate value={r.momSalesPct}/></td><td><Rate value={r.yoySalesPct}/></td><td><Rate value={r.momUnitsPct}/></td><td><Rate value={r.yoyUnitsPct}/></td></tr>)}</tbody></table></div>
    </section>
@@ -84,8 +84,9 @@ export default function SalesGrowthPage(){
       <td><strong>{r.segment}</strong></td><td>{currency(r.netSales)}</td><td>{percent(r.contributionPct)}</td><td>{whole(r.units)}</td>
       <td><Rate value={r.momSalesPct}/></td><td><Rate value={r.yoySalesPct}/></td><td><Rate value={r.momUnitsPct}/></td><td><Rate value={r.yoyUnitsPct}/></td></tr>)}</tbody></table></div>
    </section>
-   <section className="qub-card growth-notes"><h3>How to interpret these figures</h3><p>{data.methodology}</p>
+   <section className="qub-card growth-notes"><h3>How to interpret these figures</h3><p>{data.methodology}</p><p>Reporting cutoffs: {Object.entries(data.periodEnds||{}).filter(([m])=>m.startsWith(year+'-')).map(([m,d])=>`${m}: ${d}`).join(' · ')}</p>
     <p>Product classifications in the current mapping include <b>{whole(data.mappingCounts.provisional||0)} provisional</b>, <b>{whole(data.mappingCounts.bundle_review||0)} bundles under review</b>, and <b>{whole(data.mappingCounts.partial||0)} partial</b>. They are not yet marked as user-verified.</p></section>
   </>}
  </div>;
 }
+// QUB_PROFIT_REPORTING_V1
