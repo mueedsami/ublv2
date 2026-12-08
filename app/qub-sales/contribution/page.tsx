@@ -4,6 +4,8 @@ import {useCallback,useEffect,useMemo,useState,type ChangeEvent} from 'react';
 import {ArrowLeft,BarChart3,Download,RefreshCcw,Upload,CheckCircle2,AlertCircle,Search,Save,X} from 'lucide-react';
 import '../qub-sales.css';
 import './contribution.css';
+import YtdContribution from './YtdContribution';
+import './ytd.css';
 
 type Dimension='business_unit'|'category'|'brand'|'format';
 type Segment={name:string;netSales:number;grossSales:number;discounts:number;units:number;productKeys:number;productOrderTouches:number;netSharePct:number;unitSharePct:number};
@@ -36,7 +38,7 @@ function parseCsv(text:string):string[][]{
  return rows;
 }
 
-export default function SalesContribution(){
+function LegacyContribution(){
  const [data,setData]=useState<Data|null>(null),[month,setMonth]=useState(''),[day,setDay]=useState('');
  const [dimension,setDimension]=useState<Dimension>('business_unit'),[segment,setSegment]=useState('');
  const [page,setPage]=useState(1),[search,setSearch]=useState(''),[appliedSearch,setAppliedSearch]=useState('');
@@ -159,3 +161,8 @@ export default function SalesContribution(){
  </div>;
 }
 // QUB_PROFIT_REPORTING_V1
+
+export default function SalesContribution(){
+ const [view,setView]=useState<'ytd'|'legacy'>('ytd');
+ return <><div className="qub-page ytd-switch"><div className="contribution-tabs" aria-label="Contribution report view"><button type="button" className={`contribution-tab ${view==='ytd'?'active':''}`} aria-pressed={view==='ytd'} onClick={()=>setView('ytd')}>Year-to-date contribution</button><button type="button" className={`contribution-tab ${view==='legacy'?'active':''}`} aria-pressed={view==='legacy'} onClick={()=>setView('legacy')}>Monthly / daily &amp; mapping</button></div></div>{view==='ytd'?<YtdContribution/>:<LegacyContribution/>}</>;
+}
