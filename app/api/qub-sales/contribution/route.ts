@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {getSupabaseAdmin} from '@/lib/supabase-admin';
 import {qubPrivateDeploymentConfirmed,sameOriginQubMutation} from '@/lib/qub-sales-access';
-import {analyzeContribution,classifyProducts,csvFile,type SaleProduct,type MasterProduct,type ManualMap} from '@/lib/qub-sales-contribution';
+import {analyzeContribution,classifyProducts,isContributionMapped,csvFile,type SaleProduct,type MasterProduct,type ManualMap} from '@/lib/qub-sales-contribution';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -77,7 +77,7 @@ export async function GET(req:NextRequest){
     [...result.all].sort((a,b)=>Number(b.net_sales||0)-Number(a.net_sales||0)).map(r=>[r.product_key,r.product_name,r.source_sku||'',r.vendor||'',r.matched_ubl_code,r.business_unit,r.category,r.brand,r.format,r.mapping_status,r.mapping_method,
      r.manual_ubl_code,r.manual_business_unit,r.manual_category,r.manual_brand,r.manual_format])),`UBL_Sales_Product_Mapping_Review_${scope}.csv`);
    return textCsv(csvFile(['Period','Date','Product Key','Source SKU','Product Name','Vendor','Business Unit','Category','Brand','Format','Mapping Status','Mapping Method','UBL Code','Units Sold','Actual Sale Amount BDT','Gross Merchandise BDT','Line Discounts BDT','Product-Order Touches'],
-    result.all.map(r=>[r.sale_date?String(r.sale_date):String(r.month||scope),r.sale_date||'',r.product_key,r.source_sku||'',r.product_name,r.vendor||'',r.business_unit,r.category,r.brand,r.format,
+    result.all.filter(isContributionMapped).map(r=>[r.sale_date?String(r.sale_date):String(r.month||scope),r.sale_date||'',r.product_key,r.source_sku||'',r.product_name,r.vendor||'',r.business_unit,r.category,r.brand,r.format,
      r.mapping_status,r.mapping_method,r.matched_ubl_code,r.units||0,r.net_sales||0,r.gross_sales||0,r.discounts||0,''])),`UBL_Sales_Mapped_Pivot_${scope}.csv`);
   }
   const search=clean(qp.get('search'),80).toLowerCase();
@@ -87,13 +87,13 @@ export async function GET(req:NextRequest){
   if(dimension&&!(dimensions as readonly string[]).includes(dimension))return fail('Invalid dimension');
   const page=Math.max(1,Math.min(10000,Math.floor(Number(qp.get('page'))||1)));
   const filterRows=result.all.filter(r=>(!search||`${r.product_name} ${r.source_sku||''} ${r.product_key}`.toLowerCase().includes(search))
-     &&(!missingOnly||r.mapping_status!=='Mapped')&&(!dimension||!segment||String(r[dimension as keyof typeof r])===segment));
+     &&(missingOnly?!isContributionMapped(r):isContributionMapped(r))&&(!dimension||!segment||String(r[dimension as keyof typeof r])===segment));
   filterRows.sort((a,b)=>Number(b.net_sales||0)-Number(a.net_sales||0));
   const pageSize=50;
   return NextResponse.json({months,month,day,totals:result.totals,coverage:result.coverage,groups:result.groups,
    detail:filterRows.slice((page-1)*pageSize,page*pageSize),totalRows:filterRows.length,page,pageSize,
    master:master.map(p=>({id:p.id,ubl_code:p.ubl_code,name:p.name,brand:p.brand,category:p.category,business_unit:p.business_group})),
-   methodology:'Sales and units use Profit sheets: Actual Sale Amount and Lineitem quantity grouped by Created at. No second quantity multiplication or discount deduction. Raw qualified-order and customer metrics are a separate population, not an allocation of Profit sales. Product-name proxies are not confirmed SKUs. Shares include all Profit products, including Unmapped and review groups. Product order counts are unavailable because Profit sheets do not include order IDs.'},
+   methodology:'Sales and units use Profit sheets: Actual Sale Amount and Lineitem quantity grouped by Created at. No second quantity multiplication or discount deduction. Raw qualified-order and customer metrics are a separate population, not an allocation of Profit sales. Product-name proxies are not confirmed SKUs. Only mapped products are displayed in contribution reports; mapping gaps and bundles under review remain accessible in mapping review. Overall shares include all Profit products. Missing formats are not shown as segments. Product order counts are unavailable because Profit sheets do not include order IDs.'},
    {headers:noStore});
  }catch(error){console.error('Contribution query failed',error);return fail(error instanceof Error?error.message:'Unable to read contribution report',503);}
 }

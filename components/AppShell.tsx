@@ -113,6 +113,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
             ))}</div>}
           </div>
 
+          <Link href="/commercial" className={`nav-item ${pathname.startsWith('/commercial') ? 'active' : ''}`}>
+            <BarChart3 size={18} strokeWidth={1.8} />
+            <span>Commercial Intelligence</span>
+          </Link>
+
           <Link href="/cpp" className={`nav-item ${pathname.startsWith('/cpp') ? 'active' : ''}`}>
             <BadgeDollarSign size={18} strokeWidth={1.8} />
             <span>CPP</span>

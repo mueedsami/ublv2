@@ -115,7 +115,7 @@ function LegacyContribution(){
     <article><BarChart3/><span>Product keys</span><strong>{units(data.totals.products)}</strong></article>
     <article><BarChart3/><span>BU / Category / Brand mapped share</span><strong>{pct(data.coverage?.fullyMappedNetPct)}</strong></article></div>
    <section className="qub-card"><div className="qub-sectionhead"><div><h2>Sales distribution · {monthName(month||data.month)}{day?` · ${day}`:''}</h2>
-    <p>Share of total merchandise value or units. All shares include products that are not yet mapped.</p></div></div>
+    <p>Share of total merchandise value or units. Only mapped products are displayed. Shares use all imported sales or units.</p></div></div>
     <div className="contribution-tabs">{(Object.keys(names) as Dimension[]).map(d=><button key={d} type="button" className={`contribution-tab ${d===dimension?'active':''}`} onClick={()=>{setDimension(d);setSegment('');setPage(1)}}>{names[d]}</button>)}</div>
     <div className="contribution-layout">
      <div className="contribution-bars">{sortedGroups.map(g=><button type="button" key={g.name} onClick={()=>{setSegment(v=>v===g.name?'':g.name);setPage(1)}}
@@ -127,10 +127,10 @@ function LegacyContribution(){
        {sortedGroups.map(g=><tr key={g.name} onClick={()=>{setSegment(v=>v===g.name?'':g.name);setPage(1)}} className={segment===g.name?'qub-highlight':''}>
         <td><strong>{g.name}</strong></td><td>{money(g.netSales)}</td><td>{pct(g.netSharePct)}</td><td>{units(g.units)}</td><td>{pct(g.unitSharePct)}</td><td>{units(g.productKeys)}</td></tr>)}
       </tbody></table></div>
-    </div><p className="qub-note contribution-footnote">Click a segment to inspect its products. “Unmapped” is shown explicitly so contribution shares are never calculated from mapped products alone.</p>
+    </div><p className="qub-note contribution-footnote">Click a segment to inspect its products. Unmapped products and bundle reviews are hidden from the distribution; overall shares retain their sales in the denominator.</p>
    </section>
-   <section className="qub-card"><div className="qub-sectionhead"><div><h2>SKU-level deep dive {segment?`· ${title}`:''}</h2><p>Exact master matches, provisional crosswalk assignments, bundle reviews and your manual corrections are shown with their mapping status.</p></div>
-    <div className="qub-head-actions"><button className="qub-btn" onClick={()=>{setUnmapped(v=>!v);setSegment('');setPage(1)}} aria-pressed={unmapped}>{unmapped?'Show all':'Show mapping gaps'}</button>
+   <section className="qub-card"><div className="qub-sectionhead"><div><h2>SKU-level deep dive {segment?`· ${title}`:''}</h2><p>Mapped products are shown by default. Use mapping review to inspect excluded products and correct classifications.</p></div>
+    <div className="qub-head-actions"><button className="qub-btn" onClick={()=>{setUnmapped(v=>!v);setSegment('');setPage(1)}} aria-pressed={unmapped}>{unmapped?'Return to mapped SKUs':'Review mapping gaps'}</button>
      {segment&&<button className="qub-btn" onClick={()=>{setSegment('');setPage(1)}}><X size={14}/> Clear segment</button>}</div></div>
     <form className="contribution-search" onSubmit={e=>{e.preventDefault();setAppliedSearch(search);setPage(1)}}><Search size={15}/><input placeholder="Find product or SKU" value={search} onChange={e=>setSearch(e.target.value)}/><button type="submit">Search</button></form>
     <div className="qub-table-scroll"><table><thead><tr><th>Product / retailer SKU</th><th>BU</th><th>Category</th><th>Brand</th><th>Units</th><th>Actual sales</th><th>Mapping</th><th>Correction</th></tr></thead>

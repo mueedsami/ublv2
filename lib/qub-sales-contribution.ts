@@ -21,6 +21,15 @@ export type ContributionResult = {all: ClassifiedProduct[]; totals: {netSales: n
  groups: Record<'business_unit'|'category'|'brand'|'format',ContributionGroup[]>};
 
 const field = (s?:string | null) => String(s || '').trim();
+// Stable display labels across all Qub reporting routes; never change the original mapping records.
+const brandLabels = ['Axe','Boost','Bru','Cif','Clear','Clear Men','Clinic Plus','Closeup','Comfort','Domex','Dove','Eid Gift Box','Gift Box','Glow & Handsome','Glow & Lovely','GlucoMax','GlucoMaxD','Horlicks','Knorr','Lakme','Lifebuoy','Lux','Maltova','OMO','Pears','Pepsodent','Persil',"Pond's",'Pureit','Rexona','Rin','Signal','Simple','St. Ives','Sunsilk','Surf Excel','Tresemme','Vaseline','Vim','Wheel','Wheel (HC&BPC)'];
+const brandKey = (s:string) => s.normalize('NFKC').replace(/[‘’]/g,"'").trim().replace(/\s+/g,' ').toLowerCase();
+const canonicalBrands=new Map(brandLabels.map(b=>[brandKey(b),b]));
+for(const [alias,label] of [['close up','Closeup'],['close-up','Closeup'],['ponds',"Pond's"],['surf','Surf Excel'],['tresemmé','Tresemme']])canonicalBrands.set(alias,label);
+export function isUnmappedLabel(s?:string|null){const k=brandKey(field(s));return !k||k==='unmapped'||k==='n/a'||k==='not mapped'||k==='unknown'||k==='null'||k==='-';}
+export function normalizeBrand(s?:string|null){if(isUnmappedLabel(s))return 'Unmapped';const k=brandKey(field(s));return canonicalBrands.get(k)||k.replace(/(^|\s)\p{L}/gu,c=>c.toUpperCase());}
+const mappedLabel=(s?:string|null)=>isUnmappedLabel(s)?'Unmapped':field(s);
+export const isContributionMapped=(r:Pick<ClassifiedProduct,'mapping_status'|'mapping_method'>)=>r.mapping_status==='Mapped'&&r.mapping_method!=='Bundle under review';
 // Exact normalization only: it may remove spacing and punctuation but never remove sizes,
 // volumes, bundle contents, product tokens, or numeric identifiers.
 export const normName = (s:string) => s.toLocaleLowerCase('en-US').normalize('NFKC').replace(/[^a-z0-9]+/g,'');
@@ -46,12 +55,12 @@ export function classifyProducts(sales:SaleProduct[], masters:MasterProduct[], m
   if(user && [user.business_unit,user.category,user.brand,user.format].some(x=>field(x))){
    method=user.review_status==='provisional'?'Provisional crosswalk':user.review_status==='bundle_review'?'Bundle under review':user.review_status==='partial'?'Partial crosswalk':'Manual';
   }
-  const business_unit=field(user?.business_unit)||field(master?.business_group)||'Unmapped';
-  const category=field(user?.category)||field(master?.category)||'Unmapped';
+  const business_unit=mappedLabel(field(user?.business_unit)||field(master?.business_group));
+  const category=mappedLabel(field(user?.category)||field(master?.category));
   const rawBrand=field(user?.brand)||field(master?.brand);
-  const brand=/^surf(?: excel)?$/i.test(rawBrand)?'Surf Excel':rawBrand||'Unmapped';
+  const brand=normalizeBrand(rawBrand);
   // The master product_type is often 'Regular'; it is NOT a reliable selling format.
-  const format=field(user?.format)||'Unmapped';
+  const format=mappedLabel(user?.format);
   const filled=[business_unit,category,brand].filter(v=>v!=='Unmapped').length;
   const status:ClassifiedProduct['mapping_status']=filled===3?'Mapped':filled?'Partially mapped':'Unmapped';
   return {...s,business_unit,category,brand,format,mapping_status:status,mapping_method:method,
@@ -67,7 +76,7 @@ export function analyzeContribution(rows:ClassifiedProduct[]):ContributionResult
  const groups={} as ContributionResult['groups'];
  for(const dimension of dimensions){
   const aggregate=new Map<string,{netSales:number;grossSales:number;discounts:number;units:number;productKeys:Set<string>;productOrderTouches:number}>();
-  for(const r of rows){const value=r[dimension];let bucket=aggregate.get(value);
+  for(const r of rows){if(!isContributionMapped(r)||isUnmappedLabel(r[dimension]))continue;const value=r[dimension];let bucket=aggregate.get(value);
    if(!bucket){bucket={netSales:0,grossSales:0,discounts:0,units:0,productKeys:new Set(),productOrderTouches:0};aggregate.set(value,bucket);}
    bucket.netSales+=num(r.net_sales);bucket.grossSales+=num(r.gross_sales);bucket.discounts+=num(r.discounts);
    bucket.units+=num(r.units);bucket.productKeys.add(r.product_key);bucket.productOrderTouches+=num(r.orders);
