@@ -22,7 +22,9 @@
     "@types/react-dom": "19.2.2",
     "typescript": "5.9.3"
   },
+  
   "engines": {
-    "node": ">=22"
-  }
+  "node": "24.x"
+}
+
 }
